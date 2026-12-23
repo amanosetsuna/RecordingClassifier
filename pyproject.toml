@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "recording-classifier"
+version = "0.1.0"
+description = "Local unsupervised clustering tool for vocal and instrumental music practice recordings"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+dependencies = [
+    "av",
+    "numpy",
+    "scipy",
+    "librosa>=0.11",
+    "numba>=0.61",
+    "scikit-learn",
+    "networkx",
+    "pypinyin",
+    "rich",
+]
+
+[project.optional-dependencies]
+vocal = [
+    "faster-whisper>=1.1.0",
+]
+cuda = [
+    "nvidia-cublas-cu12",
+    "nvidia-cudnn-cu12",
+]
+gui = [
+    "PySide6>=6.7",
+]
+dev = [
+    "pytest>=8.0",
+]
+
+[project.scripts]
+recording-classifier = "recording_classifier.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+recording_classifier = ["web/*.html", "gui/assets/*.png", "gui/i18n/*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RecordingClassifier</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #273549;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --accent: #10b981;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --vocal-bg: rgba(59, 130, 246, 0.16);
+      --vocal-fg: #93c5fd;
+      --inst-bg: rgba(16, 185, 129, 0.16);
+      --inst-fg: #6ee7b7;
+      --radius: 10px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container { max-width: 1120px; margin: 0 auto; padding: 20px 18px 48px; }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; margin-bottom: 18px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: baseline; gap: 10px; }
+    h1 { margin: 0; font-size: 1.45rem; letter-spacing: -0.01em; }
+    .subtitle { color: var(--muted); font-size: 0.9rem; }
+    .panel {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px; margin-bottom: 16px;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    @media (max-width: 780px) {
+      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    }
+    label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 4px; }
+    input[type="text"], input[type="number"], select {
+      width: 100%; background: var(--bg); color: var(--text);
+      border: 1px solid var(--border); border-radius: 7px;
+      padding: 8px 10px; font-size: 0.9rem;
+    }
+    input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--primary); }
+    .input-row { display: flex; gap: 8px; }
+    .input-row input { flex: 1; }
+    .check-row {
+      display: flex; align-items: center; gap: 8px; font-size: 0.88rem;
+      color: var(--text); padding-top: 20px; cursor: pointer;
+    }
+    button {
+      background: var(--surface-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 7px;
+      padding: 8px 14px; font-size: 0.9rem; cursor: pointer;
+      transition: background 0.15s, border-color 0.15s; white-space: nowrap;
+    }
+    button:hover:not(:disabled) { background: #334155; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    button.primary { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 600; }
+    button.primary:hover:not(:disabled) { background: var(--primary-hover); }
+    button.success { background: var(--accent); border-color: var(--accent); color: #052e16; font-weight: 600; }
+    button.danger { background: rgba(239, 68, 68, 0.18); border-color: var(--danger); color: #fca5a5; }
+    button.small { padding: 5px 10px; font-size: 0.8rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; align-items: center; }
+    details { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 10px; }
+    summary { cursor: pointer; font-size: 0.86rem; color: var(--muted); user-select: none; }
+    .progress-wrap { margin-top: 10px; }
+    .progress-track {
+      width: 100%; height: 10px; background: var(--bg);
+      border-radius: 999px; overflow: hidden; border: 1px solid var(--border);
+    }
+    .progress-bar { height: 100%; background: var(--primary); width: 0%; transition: width 0.25s; }
+    .progress-meta {
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+      font-size: 0.82rem; color: var(--muted); margin-top: 6px;
+    }
+    .stat-card {
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 8px; padding: 10px 12px;
+    }
+    .stat-label { font-size: 0.78rem; color: var(--muted); }
+    .stat-val { font-size: 1.35rem; font-weight: 700; margin-top: 2px; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .tab { padding: 6px 12px; border-radius: 999px; font-size: 0.85rem; }
+    .tab.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .cluster-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); margin-bottom: 10px; overflow: hidden;
+    }
+    .cluster-head {
+      padding: 12px 14px; display: flex; align-items: center;
+      justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      cursor: pointer; background: rgba(255,255,255,0.015);
+    }
+    .cluster-head:hover { background: rgba(255,255,255,0.035); }
+    .cluster-title-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex: 1; min-width: 200px; }
+    .badge {
+      font-size: 0.74rem; padding: 2px 8px; border-radius: 999px; font-weight: 600;
+    }
+    .badge.vocal { background: var(--vocal-bg); color: var(--vocal-fg); }
+    .badge.instrumental { background: var(--inst-bg); color: var(--inst-fg); }
+    .badge.too_short { background: rgba(245, 158, 11, 0.16); color: #fcd34d; }
+    .cluster-name { font-weight: 600; font-size: 0.98rem; }
+    .cluster-meta { font-size: 0.8rem; color: var(--muted); }
+    .cluster-preview { font-size: 0.8rem; color: var(--muted); width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cluster-body { border-top: 1px solid var(--border); padding: 12px 14px; display: none; }
+    .cluster-card.open .cluster-body { display: block; }
+    .cluster-tools {
+      display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
+      margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border);
+    }
+    .cluster-tools input[type="text"] { width: 220px; padding: 5px 8px; font-size: 0.84rem; }
+    .cluster-tools select { width: 190px; padding: 5px 8px; font-size: 0.84rem; }
+    .file-row {
+      display: grid; grid-template-columns: minmax(180px, 1.3fr) minmax(220px, 1.5fr) minmax(150px, 0.9fr);
+      gap: 10px; align-items: center; padding: 7px 0;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.55); font-size: 0.84rem;
+    }
+    .file-row:last-child { border-bottom: none; }
+    @media (max-width: 820px) { .file-row { grid-template-columns: 1fr; } }
+    .file-name { word-break: break-all; }
+    .file-dur { color: var(--muted); font-size: 0.78rem; }
+    audio { width: 100%; height: 32px; }
+    .toast {
+      position: fixed; right: 18px; bottom: 18px; max-width: 380px;
+      background: #0b1220; border: 1px solid var(--border);
+      color: var(--text); padding: 10px 14px; border-radius: 8px;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.4); font-size: 0.88rem;
+      display: none; z-index: 100;
+    }
+    .toast.show { display: block; }
+    .toast.ok { border-color: var(--accent); }
+    .toast.err { border-color: var(--danger); }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.65);
+      display: none; align-items: center; justify-content: center; z-index: 200;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: min(560px, 92vw); max-height: 78vh; display: flex; flex-direction: column;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); overflow: hidden;
+    }
+    .modal-head, .modal-foot {
+      padding: 12px 14px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .modal-foot { border-bottom: none; border-top: 1px solid var(--border); justify-content: flex-end; }
+    .modal-body { padding: 10px 14px; overflow-y: auto; flex: 1; }
+    .dir-item {
+      padding: 7px 10px; border-radius: 6px; cursor: pointer;
+      display: flex; align-items: center; gap: 8px; font-size: 0.9rem;
+    }
+    .dir-item:hover { background: var(--surface-2); }
+    .empty { color: var(--muted); text-align: center; padding: 28px 10px; font-size: 0.92rem; }
+    .err-box {
+      margin-top: 8px; padding: 8px 10px; border-radius: 7px;
+      background: rgba(239, 68, 68, 0.14); border: 1px solid var(--danger);
+      color: #fecaca; font-size: 0.8rem; max-height: 110px; overflow-y: auto;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>RecordingClassifier</h1>
+        <span class="subtitle" data-i18n="subtitle"></span>
+      </div>
+      <button id="langToggle" class="small">EN</button>
+    </header>
+
+    <section class="panel">
+      <div class="grid-2">
+        <div>
+          <label for="inputDir" data-i18n="inputDir"></label>
+          <div class="input-row">
+            <input id="inputDir" type="text" placeholder="/path/to/recordings" />
+            <button type="button" onclick="openBrowser('inputDir')" data-i18n="browse"></button>
+          </div>
+        </div>
+        <div>
+          <label for="outputDir" data-i18n="outputDir"></label>
+          <div class="input-row">
+            <input id="outputDir" type="text" placeholder="./output" />
+            <button type="button" onclick="openBrowser('outputDir')" data-i18n="browse"></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-3" style="margin-top:12px;">
+        <div>
+          <label for="mode" data-i18n="mode"></label>
+          <select id="mode">
+            <option value="auto" data-i18n="modeAuto"></option>
+            <option value="instrumental" data-i18n="modeInst"></option>
+            <option value="vocal" data-i18n="modeVocal"></option>
+          </select>
+        </div>
+        <div>
+          <label for="action" data-i18n="exportAction"></label>
+          <select id="action">
+            <option value="symlink" data-i18n="actionSymlink"></option>
+            <option value="copy" data-i18n="actionCopy"></option>
+            <option value="manifest" data-i18n="actionManifest"></option>
+          </select>
+        </div>
+        <label class="check-row">
+          <input id="offline" type="checkbox" checked />
+          <span data-i18n="offline"></span>
+        </label>
+      </div>
+
+      <details>
+        <summary data-i18n="advanced"></summary>
+        <div class="grid-4" style="margin-top:10px;">
+          <div>
+            <label for="whisperModel" data-i18n="whisperModel"></label>
+            <select id="whisperModel">
+              <option value="tiny">tiny</option>
+              <option value="base">base</option>
+              <option value="small" selected>small</option>
+              <option value="medium">medium</option>
+              <option value="large-v3-turbo">large-v3-turbo</option>
+            </select>
+          </div>
+          <div>
+            <label for="instThreshold" data-i18n="instThresh"></label>
+            <input id="instThreshold" type="number" step="0.02" min="0.05" max="0.95" value="0.30" />
+          </div>
+          <div>
+            <label for="vocalThreshold" data-i18n="vocalThresh"></label>
+            <input id="vocalThreshold" type="number" step="0.02" min="0.05" max="0.95" value="0.32" />
+          </div>
+          <div>
+            <label for="dbPath" data-i18n="dbPath"></label>
+            <input id="dbPath" type="text" />
+          </div>
+        </div>
+        <div class="grid-3" style="margin-top:6px;">
+          <label class="check-row" style="padding-top:8px;">
+            <input id="transposition" type="checkbox" checked />
+            <span data-i18n="transposition"></span>
+          </label>
+          <label class="check-row" style="padding-top:8px;">
+            <input id="melodyOnly" type="checkbox" />
+            <span data-i18n="melodyOnly"></span>
+          </label>
+          <label class="check-row" style="padding-top:8px;">
+            <input id="rescan" type="checkbox" />
+            <span data-i18n="rescan"></span>
+          </label>
+        </div>
+      </details>
+
+      <div class="actions">
+        <button id="btnScan" class="primary" onclick="startScan(true)" data-i18n="btnScan"></button>
+        <button id="btnCluster" onclick="runClusterOnly()" data-i18n="btnCluster"></button>
+        <button id="btnExport" class="success" onclick="runExport()" data-i18n="btnExport"></button>
+        <button id="btnCancel" class="danger" onclick="cancelJob()" style="display:none;" data-i18n="btnCancel"></button>
+      </div>
+
+      <div id="progressWrap" class="progress-wrap" style="display:none;">
+        <div class="progress-track"><div id="progressBar" class="progress-bar"></div></div>
+        <div class="progress-meta">
+          <span id="progressText"></span>
+          <span id="progressDevice"></span>
+        </div>
+        <div id="progressErrors" class="err-box" style="display:none;"></div>
+      </div>
+    </section>
+
+    <section class="grid-4" style="margin-bottom:16px;">
+      <div class="stat-card"><div class="stat-label" data-i18n="statTotal"></div><div id="statTotal" class="stat-val">0</div></div>
+      <div class="stat-card"><div class="stat-label" data-i18n="statVocalClusters"></div><div id="statVocalClusters" class="stat-val">0</div></div>
+      <div class="stat-card"><div class="stat-label" data-i18n="statInstClusters"></div><div id="statInstClusters" class="stat-val">0</div></div>
+      <div class="stat-card"><div class="stat-label" data-i18n="statUnclustered"></div><div id="statUnclustered" class="stat-val">0</div></div>
+    </section>
+
+    <section>
+      <div class="tabs">
+        <button class="tab active" data-filter="all" onclick="setFilter('all')" data-i18n="tabAll"></button>
+        <button class="tab" data-filter="vocal" onclick="setFilter('vocal')" data-i18n="tabVocal"></button>
+        <button class="tab" data-filter="instrumental" onclick="setFilter('instrumental')" data-i18n="tabInst"></button>
+        <button class="tab" data-filter="unclustered" onclick="setFilter('unclustered')" data-i18n="tabUnclustered"></button>
+      </div>
+      <div id="clusterList"></div>
+    </section>
+  </div>
+
+  <div id="modalBackdrop" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <strong data-i18n="pickFolder"></strong>
+        <button class="small" onclick="closeBrowser()">✕</button>
+      </div>
+      <div style="padding:8px 14px; border-bottom:1px solid var(--border); font-size:0.82rem; color:var(--muted); word-break:break-all;" id="browseCurrent"></div>
+      <div id="browseList" class="modal-body"></div>
+      <div class="modal-foot">
+        <button onclick="closeBrowser()" data-i18n="cancel"></button>
+        <button class="primary" onclick="selectBrowserDir()" data-i18n="selectThis"></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const I18N = {
+      zh: {
+        subtitle: "本地人声与器乐练习录音自动聚类工具",
+        inputDir: "录音目录",
+        outputDir: "导出目录",
+        browse: "浏览...",
+        mode: "扫描模式",
+        modeAuto: "自动分流（人声 + 器乐）",
+        modeInst: "仅器乐（跳过转写）",
+        modeVocal: "仅人声",
+        exportAction: "导出方式",
+        actionSymlink: "软链接（推荐，省空间且安全）",
+        actionCopy: "复制真实文件",
+        actionManifest: "仅生成清单（CSV / JSON）",
+        offline: "离线模式（禁止联网下载模型）",
+        advanced: "高级设置",
+        whisperModel: "转写模型",
+        instThresh: "器乐相似度阈值",
+        vocalThresh: "人声相似度阈值",
+        dbPath: "缓存数据库路径",
+        transposition: "允许移调匹配（12 半音）",
+        melodyOnly: "仅按旋律聚类（忽略歌词）",
+        rescan: "强制重新扫描（忽略缓存）",
+        btnScan: "开始扫描并聚类",
+        btnCluster: "仅重新聚类",
+        btnExport: "导出到文件夹",
+        btnCancel: "取消扫描",
+        statTotal: "总录音数",
+        statVocalClusters: "人声分组",
+        statInstClusters: "器乐分组",
+        statUnclustered: "未聚类",
+        tabAll: "全部",
+        tabVocal: "人声",
+        tabInst: "器乐",
+        tabUnclustered: "未聚类",
+        pickFolder: "选择文件夹",
+        cancel: "取消",
+        selectThis: "选择此目录",
+        parentDir: "返回上级目录",
+        noClusters: "暂无聚类结果。请选择录音目录并点击「开始扫描并聚类」。",
+        saveName: "保存名称",
+        namePlaceholder: "输入自定义歌名 / 文件夹名",
+        mergeInto: "合并到...",
+        mergeBtn: "合并",
+        moveTo: "移到...",
+        filesCount: (n) => `${n} 条`,
+        avgDur: (s) => `均长 ${s.toFixed(1)}s`,
+        vocalBadge: "人声",
+        instBadge: "器乐",
+        shortBadge: "过短",
+        unclusteredTitle: (m) => ({ vocal: "未聚类（人声）", instrumental: "未聚类（器乐）", too_short: "过短录音" }[m] || m),
+        exportedMsg: (n, d) => `导出完成：${n} 条 → ${d}`,
+        savedMsg: "已保存",
+        clusteredMsg: "重新聚类完成",
+        scanDoneMsg: "扫描与聚类完成",
+      },
+      en: {
+        subtitle: "Local unsupervised clustering for vocal & instrumental practice recordings",
+        inputDir: "Recordings Folder",
+        outputDir: "Export Folder",
+        browse: "Browse...",
+        mode: "Scan Mode",
+        modeAuto: "Auto (Vocal + Instrumental)",
+        modeInst: "Instrumental only (no ASR)",
+        modeVocal: "Vocal only",
+        exportAction: "Export Action",
+        actionSymlink: "Symlink (recommended, safe)",
+        actionCopy: "Copy real files",
+        actionManifest: "Manifest only (CSV / JSON)",
+        offline: "Offline mode (no model downloads)",
+        advanced: "Advanced Settings",
+        whisperModel: "ASR Model",
+        instThresh: "Instrumental Threshold",
+        vocalThresh: "Vocal Threshold",
+        dbPath: "Cache DB Path",
+        transposition: "Transposition-invariant (12 semitones)",
+        melodyOnly: "Melody-only clustering",
+        rescan: "Force rescan (ignore cache)",
+        btnScan: "Scan & Cluster",
+        btnCluster: "Re-cluster Only",
+        btnExport: "Export to Folder",
+        btnCancel: "Cancel Scan",
+        statTotal: "Total Recordings",
+        statVocalClusters: "Vocal Clusters",
+        statInstClusters: "Instrumental Clusters",
+        statUnclustered: "Unclustered",
+        tabAll: "All",
+        tabVocal: "Vocal",
+        tabInst: "Instrumental",
+        tabUnclustered: "Unclustered",
+        pickFolder: "Select Folder",
+        cancel: "Cancel",
+        selectThis: "Select This Folder",
+        parentDir: "Parent folder",
+        noClusters: "No clusters yet. Pick a recordings folder and click Scan & Cluster.",
+        saveName: "Save Name",
+        namePlaceholder: "Custom song / folder name",
+        mergeInto: "Merge into...",
+        mergeBtn: "Merge",
+        moveTo: "Move to...",
+        filesCount: (n) => `${n} files`,
+        avgDur: (s) => `avg ${s.toFixed(1)}s`,
+        vocalBadge: "Vocal",
+        instBadge: "Instrumental",
+        shortBadge: "Too short",
+        unclusteredTitle: (m) => ({ vocal: "Unclustered (Vocal)", instrumental: "Unclustered (Instrumental)", too_short: "Too short" }[m] || m),
+        exportedMsg: (n, d) => `Exported ${n} files → ${d}`,
+        savedMsg: "Saved",
+        clusteredMsg: "Re-clustering complete",
+        scanDoneMsg: "Scan & clustering complete",
+      },
+    };
+
+    let lang = (navigator.language || "zh").toLowerCase().startsWith("zh") ? "zh" : "en";
+    let currentReport = null;
+    let currentFilter = "all";
+    let openCards = new Set();
+    let pollTimer = null;
+    let browseTargetInput = null;
+    let browseCurrentPath = "";
+    let toastTimer = null;
+
+    function t(key, ...args) {
+      const val = I18N[lang][key];
+      return typeof val === "function" ? val(...args) : (val ?? key);
+    }
+
+    function applyI18n() {
+      document.documentElement.lang = lang;
+      document.getElementById("langToggle").textContent = lang === "zh" ? "EN" : "中文";
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        el.textContent = t(el.dataset.i18n);
+      });
+      renderClusters();
+    }
+
+    document.getElementById("langToggle").addEventListener("click", () => {
+      lang = lang === "zh" ? "en" : "zh";
+      applyI18n();
+    });
+
+    function showToast(msg, kind = "ok") {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.className = `toast show ${kind}`;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.className = "toast"; }, 3500);
+    }
+
+    function collectSettings() {
+      return {
+        input_dir: document.getElementById("inputDir").value.trim(),
+        output_dir: document.getElementById("outputDir").value.trim(),
+        mode: document.getElementById("mode").value,
+        action: document.getElementById("action").value,
+        offline: document.getElementById("offline").checked,
+        whisper_model: document.getElementById("whisperModel").value,
+        inst_threshold: parseFloat(document.getElementById("instThreshold").value) || 0.30,
+        vocal_threshold: parseFloat(document.getElementById("vocalThreshold").value) || 0.32,
+        db_path: document.getElementById("dbPath").value.trim(),
+        transposition_invariant: document.getElementById("transposition").checked,
+        melody_only: document.getElementById("melodyOnly").checked,
+        rescan: document.getElementById("rescan").checked,
+      };
+    }
+
+    function fillSettings(s) {
+      if (!s) return;
+      document.getElementById("inputDir").value = s.input_dir || "";
+      document.getElementById("outputDir").value = s.output_dir || "";
+      document.getElementById("mode").value = s.mode || "auto";
+      document.getElementById("action").value = s.action || "symlink";
+      document.getElementById("offline").checked = Boolean(s.offline);
+      document.getElementById("whisperModel").value = s.whisper_model || "small";
+      document.getElementById("instThreshold").value = s.inst_threshold ?? 0.30;
+      document.getElementById("vocalThreshold").value = s.vocal_threshold ?? 0.32;
+      document.getElementById("dbPath").value = s.db_path || "";
+      document.getElementById("transposition").checked = s.transposition_invariant !== false;
+      document.getElementById("melodyOnly").checked = Boolean(s.melody_only);
+      document.getElementById("rescan").checked = Boolean(s.rescan);
+    }
+
+    function setBusy(running) {
+      document.getElementById("btnScan").disabled = running;
+      document.getElementById("btnCluster").disabled = running;
+      document.getElementById("btnCancel").style.display = running ? "inline-block" : "none";
+    }
+
+    function renderJob(job) {
+      const wrap = document.getElementById("progressWrap");
+      if (!job || job.state === "idle") {
+        wrap.style.display = "none";
+        setBusy(false);
+        return;
+      }
+      wrap.style.display = "block";
+      const running = job.state === "running";
+      setBusy(running);
+
+      const pct = job.total > 0 ? Math.min(100, Math.round((job.done / job.total) * 100)) : (running ? 15 : 100);
+      const bar = document.getElementById("progressBar");
+      bar.style.width = `${pct}%`;
+      bar.style.background = job.state === "error" ? "var(--danger)" : (job.state === "done" ? "var(--accent)" : "var(--primary)");
+
+      const parts = [
+        job.phase === "clustering" ? (lang === "zh" ? "正在聚类..." : "Clustering...") : `${job.done}/${job.total} (${pct}%)`,
+        `new=${job.processed || 0}`,
+        `skip=${job.skipped || 0}`,
+        `hash=${job.reused_by_hash || 0}`,
+      ];
+      if (job.failed) parts.push(`fail=${job.failed}`);
+      if (running && job.current_file) parts.push(job.current_file);
+      if (!running && job.message) parts.push(job.message);
+      document.getElementById("progressText").textContent = parts.join(" · ");
+      document.getElementById("progressDevice").textContent = job.device_used ? `ASR: ${job.device_used}` : "";
+
+      const errBox = document.getElementById("progressErrors");
+      if (job.errors && job.errors.length > 0) {
+        errBox.style.display = "block";
+        errBox.textContent = job.errors.join("\n");
+      } else {
+        errBox.style.display = "none";
+      }
+    }
+
+    function updateStats(report, cacheStats) {
+      const s = report?.summary;
+      document.getElementById("statTotal").textContent = s ? s.total_recordings : (cacheStats?.total || 0);
+      document.getElementById("statVocalClusters").textContent = s ? s.vocal_clusters : 0;
+      document.getElementById("statInstClusters").textContent = s ? s.instrumental_clusters : 0;
+      const unc = s ? (s.vocal_unclustered + s.instrumental_unclustered + (s.too_short_recordings || 0)) : 0;
+      document.getElementById("statUnclustered").textContent = unc;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function setFilter(f) {
+      currentFilter = f;
+      document.querySelectorAll(".tab").forEach((b) => {
+        b.classList.toggle("active", b.dataset.filter === f);
+      });
+      renderClusters();
+    }
+
+    function toggleCard(id) {
+      if (openCards.has(id)) openCards.delete(id);
+      else openCards.add(id);
+      const card = document.querySelector(`.cluster-card[data-id="${CSS.escape(id)}"]`);
+      if (card) card.classList.toggle("open", openCards.has(id));
+    }
+
+    function buildTargetOptions(excludeId) {
+      const clusters = currentReport?.clusters || [];
+      let html = clusters
+        .filter((c) => c.id !== excludeId)
+        .map((c) => {
+          const label = c.name ? `${c.name} (${c.id})` : c.id;
+          return `<option value="${escapeHtml(c.id)}">${escapeHtml(label)}</option>`;
+        })
+        .join("");
+      ["vocal", "instrumental", "too_short"].forEach((m) => {
+        const val = `unclustered_${m}`;
+        if (val !== excludeId) {
+          html += `<option value="${val}">${escapeHtml(t("unclusteredTitle", m))}</option>`;
+        }
+      });
+      return html;
+    }
+
+    function renderFileRows(files, ownerId) {
+      const moveOpts = `<option value="">${escapeHtml(t("moveTo"))}</option>` + buildTargetOptions(ownerId);
+      return files.map((f) => {
+        const audioUrl = `/api/audio?path=${encodeURIComponent(f.path)}`;
+        return `
+          <div class="file-row">
+            <div>
+              <div class="file-name">${escapeHtml(f.filename)}</div>
+              <div class="file-dur">${(f.active_duration_sec || 0).toFixed(1)}s</div>
+            </div>
+            <div><audio controls preload="none" src="${audioUrl}"></audio></div>
+            <div>
+              <select class="small" onchange="moveFile(${JSON.stringify(f.path).replace(/"/g, '&quot;')}, this.value); this.value='';">
+                ${moveOpts}
+              </select>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    function renderClusters() {
+      const container = document.getElementById("clusterList");
+      if (!currentReport) {
+        container.innerHTML = `<div class="empty">${escapeHtml(t("noClusters"))}</div>`;
+        return;
+      }
+
+      const cards = [];
+      const clusters = currentReport.clusters || [];
+      if (currentFilter === "all" || currentFilter === "vocal" || currentFilter === "instrumental") {
+        clusters
+          .filter((c) => currentFilter === "all" || c.modality === currentFilter)
+          .forEach((c) => {
+            const isOpen = openCards.has(c.id);
+            const displayName = c.name || c.id;
+            const badgeText = c.modality === "vocal" ? t("vocalBadge") : t("instBadge");
+            const mergeOpts = `<option value="">${escapeHtml(t("mergeInto"))}</option>` +
+              clusters.filter((x) => x.id !== c.id).map((x) =>
+                `<option value="${escapeHtml(x.id)}">${escapeHtml(x.name ? `${x.name} (${x.id})` : x.id)}</option>`
+              ).join("");
+            const preview = c.preview_lyrics
+              ? `<div class="cluster-preview">${escapeHtml(c.preview_lyrics)}</div>`
+              : "";
+            cards.push(`
+              <div class="cluster-card ${isOpen ? "open" : ""}" data-id="${escapeHtml(c.id)}">
+                <div class="cluster-head" onclick="toggleCard('${escapeHtml(c.id)}')">
+                  <div class="cluster-title-group">
+                    <span class="badge ${escapeHtml(c.modality)}">${escapeHtml(badgeText)}</span>
+                    <span class="cluster-name">${escapeHtml(displayName)}</span>
+                    ${c.name ? `<span class="cluster-meta">${escapeHtml(c.id)}</span>` : ""}
+                    <span class="cluster-meta">${escapeHtml(t("filesCount", c.size))} · ${escapeHtml(t("avgDur", c.avg_duration_sec || 0))}</span>
+                  </div>
+                  ${preview}
+                </div>
+                <div class="cluster-body">
+                  <div class="cluster-tools">
+                    <input type="text" id="rename-${escapeHtml(c.id)}" value="${escapeHtml(c.name || "")}" placeholder="${escapeHtml(t("namePlaceholder"))}" />
+                    <button class="small" onclick="saveRename('${escapeHtml(c.id)}')">${escapeHtml(t("saveName"))}</button>
+                    <select id="merge-${escapeHtml(c.id)}">${mergeOpts}</select>
+                    <button class="small" onclick="mergeCluster('${escapeHtml(c.id)}')">${escapeHtml(t("mergeBtn"))}</button>
+                  </div>
+                  ${renderFileRows(c.files || [], c.id)}
+                </div>
+              </div>`);
+          });
+      }
+
+      if (currentFilter === "all" || currentFilter === "unclustered") {
+        const unc = currentReport.unclustered || {};
+        ["vocal", "instrumental", "too_short"].forEach((m) => {
+          const files = unc[m] || [];
+          if (!files.length) return;
+          const uid = `unclustered_${m}`;
+          const isOpen = openCards.has(uid);
+          cards.push(`
+            <div class="cluster-card ${isOpen ? "open" : ""}" data-id="${uid}">
+              <div class="cluster-head" onclick="toggleCard('${uid}')">
+                <div class="cluster-title-group">
+                  <span class="badge ${m}">${escapeHtml(t("unclusteredTitle", m))}</span>
+                  <span class="cluster-meta">${escapeHtml(t("filesCount", files.length))}</span>
+                </div>
+              </div>
+              <div class="cluster-body">
+                ${renderFileRows(files, uid)}
+              </div>
+            </div>`);
+        });
+      }
+
+      container.innerHTML = cards.length ? cards.join("") : `<div class="empty">${escapeHtml(t("noClusters"))}</div>`;
+    }
+
+    async function api(url, opts = {}) {
+      const res = await fetch(url, {
+        headers: { "Content-Type": "application/json" },
+        ...opts,
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      return data;
+    }
+
+    async function refreshState(loadSettings = false) {
+      const data = await api("/api/state");
+      if (loadSettings) fillSettings(data.settings);
+      renderJob(data.job);
+      currentReport = data.report;
+      updateStats(currentReport, data.cache_stats);
+      renderClusters();
+
+      if (data.job?.state === "running") {
+        if (!pollTimer) pollTimer = setInterval(pollJob, 800);
+      } else if (pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
+    }
+
+    async function pollJob() {
+      try {
+        const data = await api("/api/state");
+        renderJob(data.job);
+        updateStats(data.report, data.cache_stats);
+        if (data.job?.state !== "running") {
+          clearInterval(pollTimer);
+          pollTimer = null;
+          currentReport = data.report;
+          renderClusters();
+          if (data.job?.state === "done") showToast(t("scanDoneMsg"), "ok");
+          if (data.job?.state === "error") showToast(data.job.message || "Error", "err");
+        }
+      } catch (e) {
+        showToast(e.message, "err");
+      }
+    }
+
+    async function startScan(runCluster = true) {
+      try {
+        const body = { ...collectSettings(), run_cluster: runCluster };
+        const data = await api("/api/scan", { method: "POST", body: JSON.stringify(body) });
+        renderJob(data.job);
+        if (!pollTimer) pollTimer = setInterval(pollJob, 800);
+      } catch (e) {
+        showToast(e.message, "err");
+      }
+    }
+
+    async function cancelJob() {
+      try { await api("/api/cancel", { method: "POST", body: "{}" }); } catch (e) { showToast(e.message, "err"); }
+    }
+
+    async function runClusterOnly() {
+      try {
+        setBusy(true);
+        const data = await api("/api/cluster", { method: "POST", body: JSON.stringify(collectSettings()) });
+        currentReport = data.report;
+        updateStats(currentReport, data.cache_stats);
+        renderClusters();
+        showToast(t("clusteredMsg"), "ok");
+      } catch (e) {
+        showToast(e.message, "err");
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    async function runExport() {
+      try {
+        const data = await api("/api/export", { method: "POST", body: JSON.stringify(collectSettings()) });
+        showToast(t("exportedMsg", data.result.exported, data.output_dir), "ok");
+      } catch (e) {
+        showToast(e.message, "err");
+      }
+    }
+
+    async function saveRename(cid) {
+      try {
+        const input = document.getElementById(`rename-${cid}`);
+        const data = await api("/api/clusters/rename", {
+          method: "POST",
+          body: JSON.stringify({ cluster_id: cid, name: input.value }),
+        });
+        currentReport = data.report;
+        renderClusters();
+        showToast(t("savedMsg"), "ok");
+      } catch (e) {
+        showToast(e.message, "err");
+      }
+    }
+
+    async function mergeCluster(sourceId) {
+      const sel = document.getElementById(`merge-${sourceId}`);
+      const targetId = sel.value;
+      if (!targetId) return;
+      try {
+        const data = await api("/api/clusters/merge", {
+          method: "POST",
+          body: JSON.stringify({ source_id: sourceId, target_id: targetId }),
+        });
+        currentReport = data.report;
+        openCards.delete(sourceId);
+        openCards.add(targetId);
+        updateStats(currentReport);
+        renderClusters();
+        showToast(t("savedMsg"), "ok");
+      } catch (e) {
+        showToast(e.message, "err");
+      }
+    }
+
+    async function moveFile(filePath, targetId) {
+      if (!targetId) return;
+      try {
+        const data = await api("/api/clusters/move-file", {
+          method: "POST",
+          body: JSON.stringify({ file_path: filePath, target_id: targetId }),
+        });
+        currentReport = data.report;
+        updateStats(currentReport);
+        renderClusters();
+        showToast(t("savedMsg"), "ok");
+      } catch (e) {
+        showToast(e.message, "err");
+      }
+    }
+
+    async function openBrowser(targetInputId) {
+      browseTargetInput = targetInputId;
+      const start = document.getElementById(targetInputId).value.trim();
+      document.getElementById("modalBackdrop").classList.add("open");
+      await loadBrowsePath(start || "");
+    }
+
+    function closeBrowser() {
+      document.getElementById("modalBackdrop").classList.remove("open");
+      browseTargetInput = null;
+    }
+
+    async function loadBrowsePath(path) {
+      try {
+        const url = path ? `/api/browse?path=${encodeURIComponent(path)}` : "/api/browse";
+        const data = await api(url);
+        browseCurrentPath = data.path;
+        document.getElementById("browseCurrent").textContent = data.path;
+        const list = document.getElementById("browseList");
+        let html = "";
+        if (data.parent) {
+          html += `<div class="dir-item" onclick="loadBrowsePath(${JSON.stringify(data.parent).replace(/"/g, '&quot;')})">⬆️ ${escapeHtml(t("parentDir"))}</div>`;
+        }
+        data.dirs.forEach((d) => {
+          html += `<div class="dir-item" onclick="loadBrowsePath(${JSON.stringify(d.path).replace(/"/g, '&quot;')})">📁 ${escapeHtml(d.name)}</div>`;
+        });
+        if (!data.dirs.length && !data.parent) html = `<div class="empty">-</div>`;
+        list.innerHTML = html;
+      } catch (e) {
+        showToast(e.message, "err");
+      }
+    }
+
+    function selectBrowserDir() {
+      if (browseTargetInput && browseCurrentPath) {
+        document.getElementById(browseTargetInput).value = browseCurrentPath;
+      }
+      closeBrowser();
+    }
+
+    applyI18n();
+    refreshState(true).catch((e) => showToast(e.message, "err"));
+  </script>
+</body>
+</html>

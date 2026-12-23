@@ -1,0 +1,38 @@
+# Python environments & bytecode
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+
+# Testing
+.pytest_cache/
+
+# Local caches & outputs
+.cache/
+*.db
+*.sqlite
+*.sqlite3
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+output*/
+clusters*.json
+manifest.csv
+
+# Audio recordings
+*.m4a
+*.mp3
+*.wav
+*.flac
+*.ogg
+*.aac
+*.opus
+*.wma
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
